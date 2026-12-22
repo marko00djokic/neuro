@@ -50,6 +50,9 @@ lines_per_second = 2.0  # step and detail lines on average, up to 50
 enabled = true
 duration = "60s"
 speed = 1.0
+tokens_per_second = 26.0  # up to 500
+context = 32768         # size of the pretend context window, from 100
+lines_per_second = 1.5  # detail lines on average, up to 50
 
 # Background segments run all the time, next to the main one.
 

@@ -40,4 +40,11 @@ class Grid:
     rows: tuple[tuple[float, ...], ...]
 
 
-Event = Log | Metric | Progress | Grid
+@dataclass(frozen=True, slots=True)
+class Token:
+    """A piece of generated text; a newline starts a paragraph, "> " marks a prompt."""
+
+    text: str
+
+
+Event = Log | Metric | Progress | Grid | Token

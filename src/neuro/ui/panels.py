@@ -5,6 +5,7 @@ from collections.abc import Iterable
 from datetime import datetime
 from functools import lru_cache
 from itertools import groupby
+from textwrap import wrap
 
 from rich.segment import Segment
 from rich.style import Style
@@ -16,7 +17,7 @@ from textual.widgets import RichLog, Static
 from textual_plotext import PlotextPlot
 
 from neuro.core.events import Grid, Log, Metric, Progress
-from neuro.ui.theme import GREEN, HEAT, LEVEL_COLORS, LINE, MUTED, TEXT
+from neuro.ui.theme import CYAN, GREEN, HEAT, LEVEL_COLORS, LINE, MUTED, TEXT
 from neuro.ui.views import ChartSpec, Tile
 
 
@@ -76,6 +77,40 @@ class LogPanel(RichLog):
             (f"{log.source:<10} ", MUTED),
             (log.text, color if log.level in ("warn", "error") else TEXT),
         )
+
+
+class Stream(Widget):
+    """Generated text that grows token by token; shows its last lines."""
+
+    _PARAGRAPHS = 12  # more than fits, so old ones can go without a visible change
+
+    def __init__(self) -> None:
+        super().__init__(id="stream")
+        self.border_title = "output"
+        self._paragraphs = deque([""], maxlen=self._PARAGRAPHS)
+
+    def clear(self) -> None:
+        self._paragraphs = deque([""], maxlen=self._PARAGRAPHS)
+        self.refresh()
+
+    def add(self, tokens: Iterable[str]) -> None:
+        text = "".join(tokens)
+        if not text:
+            return
+        first, *others = text.split("\n")
+        self._paragraphs[-1] += first
+        self._paragraphs.extend(others)
+        self.refresh()
+
+    def render(self) -> Text:
+        width, height = self.content_size
+        lines: list[Text] = []
+        for paragraph in self._paragraphs:
+            style = f"bold {CYAN}" if paragraph.startswith("> ") else TEXT
+            lines += [Text(line, style) for line in wrap(paragraph, max(1, width - 1))]
+        if lines:
+            lines[-1].append("▌", GREEN)
+        return Text("\n").join(lines[-height:] if height else [])
 
 
 class Tiles(Static):

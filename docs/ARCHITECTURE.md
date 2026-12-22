@@ -8,14 +8,15 @@ config.toml               user-facing settings
 src/neuro/
   cli.py                  argument parsing, config loading, starts the app
   core/config.py          Pydantic models, TOML loading, duration parsing
-  core/events.py          Log, Metric, Progress, Grid
+  core/events.py          Log, Metric, Progress, Grid, Token
   core/scheduler.py       decides which segments run, collects their events
   core/countdown.py       auto-stop timer logic
   segments/base.py        Segment base class
   segments/__init__.py    registry: name -> class
   segments/<name>.py      one simulation per file
+  segments/prose.py       made-up prompts and answers for `inference`
   ui/app.py               Textual app: clock, routing of events to panels, exits
-  ui/panels.py            log, chart, heatmap, tile and progress widgets
+  ui/panels.py            log, output, chart, heatmap, tile and progress widgets
   ui/views.py             which metrics and grid each main segment shows
   ui/theme.py             colors
   ui/stop_dialog.py       yes/no dialog
@@ -34,6 +35,7 @@ The UI owns the only clock. Core and segments receive elapsed time as `dt`, so t
 - `Metric(name, value, unit)`: one point; charts and stat tiles subscribe by name
 - `Progress(label, fraction)`: 0.0 to 1.0
 - `Grid(name, rows)`: a whole heatmap, values 0.0 to 1.0
+- `Token(text)`: a piece of generated text for the output panel
 
 ## Segment contract
 ```python
@@ -60,7 +62,7 @@ class Segment(ABC):
 1. Create `segments/<name>.py` with the class.
 2. Register it in `segments/__init__.py`.
 3. Add a `[segments.<name>]` block to `config.toml`, and the name to `app.sequence` if its lane is `main`.
-4. For a `main` segment, add a `View` to `ui/views.py`: its chart, tiles and grid.
+4. For a `main` segment, add a `View` to `ui/views.py`: its chart, tiles, grid and whether it streams text.
 5. Add a test and `docs/modules/<name>.md`.
 
 ## Config

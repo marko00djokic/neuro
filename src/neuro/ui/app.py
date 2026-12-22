@@ -14,11 +14,11 @@ from textual.widgets import Input
 
 from neuro.core.config import Config
 from neuro.core.countdown import Countdown
-from neuro.core.events import Event, Grid, Log, Metric, Progress
+from neuro.core.events import Event, Grid, Log, Metric, Progress, Token
 from neuro.core.scheduler import Scheduler
 from neuro.segments import SEGMENTS
 from neuro.segments.base import Segment
-from neuro.ui.panels import Chart, Heatmap, LogPanel, ProgressLine, StatusBar, Tiles
+from neuro.ui.panels import Chart, Heatmap, LogPanel, ProgressLine, StatusBar, Stream, Tiles
 from neuro.ui.stop_dialog import StopDialog
 from neuro.ui.theme import MATRIX
 from neuro.ui.views import EMPTY, TELEMETRY_CHART, TELEMETRY_TILES, VIEWS
@@ -61,6 +61,7 @@ class NeuroApp(App[None]):
         # and the first resize arrives before anything is mounted.
         self._status = StatusBar()
         self._log_panel = LogPanel(config.app.log_lines)
+        self._stream = Stream()
         self._tiles = Tiles()
         self._main_chart = Chart(config.app.chart_points, id="main-chart")
         self._telemetry_chart = Chart(config.app.chart_points, id="telemetry-chart")
@@ -71,7 +72,9 @@ class NeuroApp(App[None]):
     def compose(self) -> ComposeResult:
         yield self._status
         with Horizontal(id="body"):
-            yield self._log_panel
+            with Vertical(id="main"):
+                yield self._log_panel
+                yield self._stream
             with self._side:
                 yield self._tiles
                 yield self._main_chart
@@ -121,12 +124,15 @@ class NeuroApp(App[None]):
                     self._progress.show(event)
                 case Grid():
                     self._heatmap.show(event)
+        self._stream.add(event.text for event in events if isinstance(event, Token))
 
     def _switch_view(self, segment: str | None) -> None:
         view = VIEWS.get(segment or "", EMPTY)
         self._tiles.use(TELEMETRY_TILES, view.tiles)
         self._main_chart.use(view.chart)
         self._heatmap.use(view.grid, view.grid_title)
+        self._stream.clear()
+        self._stream.display = view.stream
         self._progress.clear()
 
     def _draw_charts(self) -> None:
