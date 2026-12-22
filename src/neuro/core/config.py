@@ -88,6 +88,9 @@ class TrainingConfig(MainSegmentConfig):
 
 class InferenceConfig(MainSegmentConfig):
     duration: SegmentDuration = 60.0
+    tokens_per_second: float = Field(default=26.0, gt=0, le=500)
+    context: int = Field(default=32_768, ge=100, le=10_000_000)
+    lines_per_second: float = Field(default=1.5, gt=0, le=50)
 
 
 class TelemetryConfig(SegmentConfig):

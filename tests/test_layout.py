@@ -6,7 +6,7 @@ from neuro.core.config import Config
 from neuro.core.events import Grid, Log, Metric, Progress
 from neuro.segments.base import MainSegment, Segment
 from neuro.ui.app import NeuroApp
-from neuro.ui.panels import Chart, Heatmap, LogPanel, ProgressLine, Tiles
+from neuro.ui.panels import Chart, Heatmap, LogPanel, ProgressLine, Stream, Tiles
 
 
 class FakeTraining(MainSegment):
@@ -110,3 +110,17 @@ async def test_no_main_segment():
     async with app.run_test(size=(120, 35)) as pilot:
         await pilot.pause(0.6)
         assert app.is_running
+
+
+@pytest.mark.parametrize("size", [(80, 24), (120, 35)])
+async def test_output_panel_only_during_inference(size):
+    config = {"app": {"seed": 1, "duration": "0", "sequence": ["training", "inference"]}}
+    config["segments"] = {"training": {"duration": "1s"}}
+    app = NeuroApp(Config.model_validate(config))
+    async with app.run_test(size=size) as pilot:
+        await pilot.pause(0.4)
+        assert not app.query_one(Stream).display
+        await pilot.pause(2.5)
+        assert app.query_one(Stream).display
+        assert "> " in text_of(app.query_one(Stream))
+        assert app.query_one(LogPanel).size.height >= 5

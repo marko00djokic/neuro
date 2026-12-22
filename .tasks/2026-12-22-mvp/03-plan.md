@@ -30,7 +30,7 @@ For the executing agent. Read `CLAUDE.md`, `docs/ARCHITECTURE.md` and `02-analyz
 - [x] **8. `telemetry`.** Values drift smoothly instead of jumping, and relate to each other: more load means more power and, with a delay, more heat.
 - [x] **9. `model_load`.** Shards of a fictional model with plausible names, shapes and sizes. Progress reaches 100% as the segment ends, for any configured duration.
 - [x] **10. `training`.** Loss falls with noise and rare spikes; learning rate has warmup and decay; occasional evaluation and checkpoint lines.
-- [ ] **11. `inference`.** Token stream, tokens per second, heatmap that changes over time. Push.
+- [x] **11. `inference`.** Token stream, tokens per second, heatmap that changes over time. Push.
   Check for 8 to 11: each has a test for determinism, value ranges and its config options.
 - [ ] **12. Look.** One finished dark theme, `matrix`: consistent colors, clear log levels, uneven log rhythm with bursts and pauses. Text should be dense and technical, and vary enough that repetition is not obvious within a few minutes.
   Check: save a screenshot from `run_test` for each main segment, look at it, and fix what looks wrong.

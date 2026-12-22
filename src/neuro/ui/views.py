@@ -25,6 +25,7 @@ class View:
     tiles: tuple[Tile, ...] = ()
     grid: str = ""
     grid_title: str = ""
+    stream: bool = False  # show the panel with generated text
 
 
 EMPTY = View(ChartSpec("no main segment"), grid_title="no main segment")
@@ -72,5 +73,6 @@ VIEWS = {
         ),
         grid="infer.attention",
         grid_title="attention",
+        stream=True,
     ),
 }

@@ -40,8 +40,21 @@ ProgressLine {
     padding: 0 2;
 }
 
-#log {
+#main {
     width: 3fr;
+}
+
+Stream {
+    display: none;
+    height: 10;
+    max-height: 40%;
+    border: round $line;
+    border-title-color: $secondary;
+    background: $background;
+    padding: 0 1;
+}
+
+#log {
     height: 1fr;
     background: $background;
     border: round $line;
