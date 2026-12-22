@@ -11,3 +11,4 @@ One entry per lasting choice, newest last. If one is reversed, mark the old entr
 7. **Task context lives in `.tasks/`, lasting knowledge in `docs/`** (2026-12-22). `.tasks/` requested by the user. Closed tasks are not read by default.
 8. **Issue, branch and PR for every step; no commits to `main`** (2026-12-22). Requested by the user. Details in `WORKFLOW.md`.
 9. **Own log widget instead of `RichLog`** (2026-12-22). `RichLog` and `Static.update` lay out the whole screen on every write. Replacing the first and passing `layout=False` to the second cut CPU use from about 27% to 21% of a core.
+10. **Auto-stop after 5 hours by default** (2026-12-22). Requested by the user; it was 10 minutes. The longest measured run is still 30 minutes.

@@ -17,7 +17,7 @@ The clone has to stay where it is, because the command runs from it. To remove t
 
 ## Use
 ```sh
-neuro                  # stops by itself after 10 minutes
+neuro                  # stops by itself after 5 hours
 neuro --duration 90s   # or "10m", "1h30m"; 0 = never
 neuro --seed 7         # the same show every time
 neuro --config my.toml
