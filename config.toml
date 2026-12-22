@@ -24,6 +24,12 @@ seed = 0                # same number = same show; 0 = different on every run
 enabled = true
 duration = "45s"
 speed = 1.0
+model = "helix-70b"     # made-up name, up to 40 characters
+layers = 80             # 1-500; layers and hidden_size decide the size in GB
+hidden_size = 8192      # 64-65536
+shards = 30             # 1-999
+quantization = "q8"     # "q4", "q8", "fp16" or "bf16"
+lines_per_second = 4.0  # tensor lines on average, up to 50
 
 [segments.training]
 enabled = true
