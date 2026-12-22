@@ -1,0 +1,65 @@
+Screen {
+    background: $background;
+    color: $foreground;
+}
+
+#status {
+    height: 1;
+    background: $surface;
+}
+
+#log {
+    height: 1fr;
+    background: $background;
+    border: round $line;
+    border-title-color: $primary;
+    padding: 0 1;
+    overflow: hidden hidden;
+}
+
+#command {
+    height: 3;
+    border: round $line;
+    background: $background;
+    padding: 0 1;
+}
+
+#command:focus {
+    border: round $primary;
+}
+
+StopDialog {
+    align: center middle;
+    background: $background 60%;
+}
+
+#dialog {
+    width: 44;
+    height: 9;
+    border: round $primary;
+    background: $surface;
+    padding: 1 2;
+    align: center middle;
+}
+
+#dialog Label {
+    width: 100%;
+    text-align: center;
+    margin-bottom: 1;
+}
+
+#dialog Horizontal {
+    height: 3;
+    align: center middle;
+}
+
+#dialog Button {
+    margin: 0 1;
+    min-width: 14;
+}
+
+#dialog Button:focus {
+    background: $primary;
+    color: $background;
+    text-style: bold;
+}
