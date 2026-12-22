@@ -32,4 +32,12 @@ class Progress:
     fraction: float
 
 
-Event = Log | Metric | Progress
+@dataclass(frozen=True, slots=True)
+class Grid:
+    """A whole heatmap: rows of equal length with values from 0.0 to 1.0."""
+
+    name: str
+    rows: tuple[tuple[float, ...], ...]
+
+
+Event = Log | Metric | Progress | Grid

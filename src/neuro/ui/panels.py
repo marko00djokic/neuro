@@ -1,13 +1,23 @@
 """Widgets that show events."""
 
+from collections import deque
 from collections.abc import Iterable
 from datetime import datetime
+from functools import lru_cache
+from itertools import groupby
 
+from rich.segment import Segment
+from rich.style import Style
 from rich.text import Text
+from textual.color import Color, Gradient
+from textual.strip import Strip
+from textual.widget import Widget
 from textual.widgets import RichLog, Static
+from textual_plotext import PlotextPlot
 
-from neuro.core.events import Log
-from neuro.ui.theme import GREEN, LEVEL_COLORS, MUTED, TEXT
+from neuro.core.events import Grid, Log, Metric, Progress
+from neuro.ui.theme import GREEN, HEAT, LEVEL_COLORS, LINE, MUTED, TEXT
+from neuro.ui.views import ChartSpec, Tile
 
 
 def clock(seconds: float) -> str:
@@ -66,3 +76,169 @@ class LogPanel(RichLog):
             (f"{log.source:<10} ", MUTED),
             (log.text, color if log.level in ("warn", "error") else TEXT),
         )
+
+
+class Tiles(Static):
+    """Latest values: one row of tiles that stays and one per main segment."""
+
+    _COLUMNS = 4
+
+    def __init__(self) -> None:
+        super().__init__(id="tiles")
+        self.border_title = "metrics"
+        self._rows: tuple[tuple[Tile, ...], ...] = ()
+        self._values: dict[str, float] = {}
+
+    def use(self, *rows: tuple[Tile, ...]) -> None:
+        kept = {tile.metric for tile in rows[0]}
+        self._values = {name: value for name, value in self._values.items() if name in kept}
+        self._rows = rows
+
+    def add(self, metric: Metric) -> None:
+        self._values[metric.name] = metric.value
+
+    def draw(self) -> None:
+        width = max(1, self.content_size.width // self._COLUMNS)
+        lines = []
+        for tiles in self._rows:
+            labels = "".join(f"{tile.label:<{width}.{width - 1}}" for tile in tiles)
+            values = "".join(f"{self._value(tile):<{width}.{width - 1}}" for tile in tiles)
+            lines += [Text(labels, MUTED), Text(values, f"bold {GREEN}"), Text()]
+        self.update(Text("\n").join(lines[:-1]))
+
+    def _value(self, tile: Tile) -> str:
+        value = self._values.get(tile.metric)
+        return "-" if value is None else tile.format.format(value)
+
+
+class Chart(PlotextPlot):
+    """Line chart of one or more metrics."""
+
+    can_focus = False
+
+    def __init__(self, points: int, id: str) -> None:
+        super().__init__(id=id)
+        self._points = points
+        self._spec = ChartSpec("")
+        self._series: dict[str, deque[float]] = {}
+        self._changed = True
+
+    def use(self, spec: ChartSpec) -> None:
+        """Start over with other metrics."""
+        self._spec = spec
+        self._series = {name: deque(maxlen=self._points) for name in spec.lines}
+        self._changed = True
+        self.border_title = spec.title
+
+    def add(self, metric: Metric) -> None:
+        if (series := self._series.get(metric.name)) is not None:
+            series.append(metric.value)
+            self._changed = True
+
+    def draw(self) -> None:
+        if not self._changed:
+            return
+        self._changed = False
+        self.plt.clear_figure()
+        self.plt.frame(False)
+        self.plt.xticks([])
+        if self._spec.limits:
+            self.plt.ylim(*self._spec.limits)
+        for name, series in self._series.items():
+            if len(series) > 1:
+                color = Color.parse(self._spec.lines[name]).rgb
+                self.plt.plot(list(series), marker="braille", color=color)
+        self.refresh()
+
+
+class ProgressLine(Widget):
+    """One line: label, bar, percentage."""
+
+    def __init__(self) -> None:
+        super().__init__(id="progress")
+        self._progress: Progress | None = None
+
+    def show(self, progress: Progress) -> None:
+        if progress != self._progress:
+            self._progress = progress
+            self.refresh()
+
+    def clear(self) -> None:
+        self._progress = None
+        self.refresh()
+
+    def render(self) -> Text:
+        if self._progress is None:
+            return Text()
+        label = f"{self._progress.label}  "
+        percent = f"  {self._progress.fraction:4.0%}"
+        width = max(0, self.content_size.width - len(label) - len(percent))
+        done = int(width * self._progress.fraction)
+        return Text.assemble(
+            (label, TEXT),
+            ("━" * done, GREEN),
+            ("─" * (width - done), LINE),
+            (percent, f"bold {GREEN}"),
+            no_wrap=True,
+            overflow="crop",
+        )
+
+
+class Heatmap(Widget):
+    """Grid of values as colored half blocks, stretched to the size of the panel."""
+
+    def __init__(self) -> None:
+        super().__init__(id="heatmap")
+        self._grid = ""
+        self._rows: tuple[tuple[float, ...], ...] = ()
+        self._changed = False
+
+    def use(self, grid: str, title: str) -> None:
+        """Start over with another grid."""
+        self._grid = grid
+        self._rows = ()
+        self._changed = True
+        self.border_title = title
+
+    def show(self, grid: Grid) -> None:
+        if grid.name == self._grid:
+            self._rows = grid.rows
+            self._changed = True
+
+    def draw(self) -> None:
+        if self._changed:
+            self._changed = False
+            self.refresh()
+
+    def render_line(self, y: int) -> Strip:
+        width, height = self.content_size
+        if not self._rows or not width or y >= height:
+            return Strip.blank(width)
+        top = self._levels(2 * y, 2 * height, width)
+        bottom = self._levels(2 * y + 1, 2 * height, width)
+        return Strip(
+            [
+                Segment("▀" * len(list(cells)), _heat_style(*pair))
+                for pair, cells in groupby(zip(top, bottom, strict=True))
+            ],
+            width,
+        )
+
+    def _levels(self, y: int, height: int, width: int) -> list[int]:
+        row = self._rows[y * len(self._rows) // height]
+        columns = len(row)
+        return [_level(row[x * columns // width]) for x in range(width)]
+
+
+_LEVELS = 16
+_GRADIENT = Gradient.from_colors(*HEAT)
+
+
+def _level(value: float) -> int:
+    return min(_LEVELS - 1, max(0, int(value * _LEVELS)))
+
+
+@lru_cache(maxsize=_LEVELS**2)
+def _heat_style(top: int, bottom: int) -> Style:
+    upper, lower = (_GRADIENT.get_color(n / (_LEVELS - 1)).hex for n in (top, bottom))
+    return Style(color=upper, bgcolor=lower)

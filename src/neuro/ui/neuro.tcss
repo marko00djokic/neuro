@@ -8,13 +8,48 @@ Screen {
     background: $surface;
 }
 
+#body {
+    height: 1fr;
+}
+
+#side {
+    width: 2fr;
+}
+
+#side > * {
+    border: round $line;
+    border-title-color: $secondary;
+    background: $background;
+}
+
+Tiles {
+    height: 7;
+    padding: 0 1;
+}
+
+Chart {
+    height: 1fr;
+}
+
+Heatmap {
+    height: 1fr;
+}
+
+ProgressLine {
+    height: 1;
+    padding: 0 2;
+}
+
 #log {
+    width: 3fr;
     height: 1fr;
     background: $background;
     border: round $line;
     border-title-color: $primary;
     padding: 0 1;
-    overflow: hidden hidden;
+    /* With "hidden" for y the log could not follow its last line. */
+    overflow: hidden scroll;
+    scrollbar-size: 0 0;
 }
 
 #command {
