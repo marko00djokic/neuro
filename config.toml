@@ -14,6 +14,20 @@ log_lines = 1000        # log lines kept in memory, 100-100000
 chart_points = 240      # points kept per chart line, 10-5000
 seed = 0                # same number = same show; 0 = different on every run
 
+# Camera recording: type `camera` and `camera stop` in the app. Needs FFmpeg.
+# Nothing is recorded unless you ask for it here, with --camera or with the command.
+
+[camera]
+autostart = false       # true = record from the start, every time
+device = "/dev/video0"
+input_format = "mjpeg"  # what the camera sends: "mjpeg" or "yuyv422" (raw, often slower)
+width = 1280            # a size the camera supports
+height = 720
+fps = 30                # 1-60; cameras lower it by themselves in poor light
+folder = "~/Videos/neuro"  # starts with "/" or "~/"; created when needed
+preset = "ultrafast"    # "superfast", "veryfast", "faster", "medium": better picture, more CPU
+crf = 23                # 0-51; lower = better picture and a bigger file
+
 # Every segment has:
 #   enabled   false removes it from the show
 #   speed     2.0 = twice as fast, up to 100

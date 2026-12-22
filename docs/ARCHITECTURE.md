@@ -21,12 +21,14 @@ src/neuro/
   ui/theme.py             colors
   ui/stop_dialog.py       yes/no dialog
   ui/neuro.tcss           layout and colors
-  capture/                phase 5, do not create earlier
+  capture/camera.py       records the camera with FFmpeg, a separate process
 tests/
 ```
 
 ## Data flow
 `ui/app.py` timer -> `Scheduler.tick(dt)` -> `Segment.tick(dt)` -> list of events -> panels
+
+`ui/app.py` timer -> `Camera.poll()` -> log lines and the REC indicator
 
 The UI owns the only clock. Core and segments receive elapsed time as `dt`, so tests run without sleeping.
 
@@ -83,6 +85,10 @@ log_fps = 15            # log and metric refresh rate
 chart_fps = 3           # charts are the expensive part to draw
 seed = 0                # 0 = different on every run
 
+[camera]
+autostart = false       # true = record from the start
+folder = "~/Videos/neuro"
+
 [segments.training]
 enabled = true
 duration = "90s"        # main lane only
@@ -97,5 +103,7 @@ Unknown keys and invalid values are errors. The CLI prints the file, key and rea
 | `stop` + Enter, Ctrl+C, Ctrl+Q | yes | 0 |
 | Auto-stop timer, even with the dialog open | no | 0 |
 | SIGTERM, SIGHUP, SIGINT from outside | no | 0 |
+
+If the camera is recording, `cli.py` finishes the file after the UI has ended, in every case above.
 
 The simulation keeps running behind the dialog. The terminal must be restored in every case.

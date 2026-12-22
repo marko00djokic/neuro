@@ -7,7 +7,7 @@ Turns a TOML file into a frozen `Config`, or raises `ConfigError` with text mean
 - `find_config(explicit) -> Path | None`: lookup order as in `ARCHITECTURE.md`
 - `parse_duration(text) -> float`: `"1h30m"` to seconds, `ValueError` otherwise; also used for `--duration`
 
-Command line options are applied in `cli.resolve_config`, after the file has been validated.
+Command line options are applied in `cli.resolve_config` (`--camera` sets `camera.autostart`), after the file has been validated.
 
 ## Adding an option
 1. Add a field with limits to the segment's model.

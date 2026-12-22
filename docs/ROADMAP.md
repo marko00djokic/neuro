@@ -7,13 +7,13 @@
 | 3 (done) | Five segments and charts | Full simulation runs for 30 minutes without errors or memory growth | `2026-12-22-mvp` |
 | 4 | Themes and visual polish | At least three themes selectable in the config | not created |
 | 5a | Screen recording | `record` / `record stop` produce a playable video | not created |
-| 5b | Camera recording | Camera to file, alone or over the screen recording | not created |
+| 5b (done) | Camera recording | Camera to file; combining it with the screen waits for 5a | `2026-12-22-camera` |
 
-Phases 4 and 5 each get their own task folder when they start.
+Each phase gets its own task folder when it starts. The user chose to do 5b first and skip 5a for now.
 
 ## Notes for phase 5
 - Run FFmpeg as a separate process, controlled from `src/neuro/capture/`. The UI must never wait on it.
-- The development machine runs X11, so `x11grab` applies. FFmpeg is not installed; the user has to install it with sudo.
-- `/dev/video0` to `/dev/video3` exist. Which one is the actual camera has not been checked.
+- The development machine runs X11, so `x11grab` applies. FFmpeg has to be installed by the user with sudo.
+- Camera findings are in `modules/camera.md`.
 - Hardware encoding on the Radeon GPU (VAAPI) has not been tested.
 - Always show a visible indicator while recording.
