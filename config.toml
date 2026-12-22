@@ -35,6 +35,16 @@ lines_per_second = 4.0  # tensor lines on average, up to 50
 enabled = true
 duration = "90s"
 speed = 1.0
+steps_per_second = 4.0  # up to 60
+layers = 24             # rows of the gradient heatmap, 1-200
+start_loss = 10.8       # up to 100
+final_loss = 1.9
+learning_rate = 3e-4    # peak, reached after warmup
+warmup = 0.08           # share of the steps, from 0 to below 1
+spike_chance = 0.008    # chance of a loss spike per step, 0-1
+eval_every = 50         # steps
+checkpoint_every = 120  # steps
+lines_per_second = 2.0  # step and detail lines on average, up to 50
 
 [segments.inference]
 enabled = true
