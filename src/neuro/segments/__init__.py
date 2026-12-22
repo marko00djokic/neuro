@@ -1,9 +1,10 @@
 """Registry of all segments. Never imports Textual."""
 
 from neuro.segments.base import Segment
+from neuro.segments.model_load import ModelLoad
 from neuro.segments.network_log import NetworkLog
 from neuro.segments.telemetry import Telemetry
 
-_ALL: tuple[type[Segment], ...] = (Telemetry, NetworkLog)
+_ALL: tuple[type[Segment], ...] = (ModelLoad, Telemetry, NetworkLog)
 
 SEGMENTS: dict[str, type[Segment]] = {segment.name: segment for segment in _ALL}

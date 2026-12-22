@@ -64,6 +64,12 @@ class MainSegmentConfig(SegmentConfig):
 
 class ModelLoadConfig(MainSegmentConfig):
     duration: SegmentDuration = 45.0
+    model: str = Field(default="helix-70b", min_length=1, max_length=40)
+    layers: int = Field(default=80, ge=1, le=500)
+    hidden_size: int = Field(default=8192, ge=64, le=65_536)
+    shards: int = Field(default=30, ge=1, le=999)
+    quantization: Literal["q4", "q8", "fp16", "bf16"] = "q8"
+    lines_per_second: float = Field(default=4.0, gt=0, le=50)
 
 
 class TrainingConfig(MainSegmentConfig):
