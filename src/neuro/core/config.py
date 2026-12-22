@@ -79,7 +79,9 @@ class TelemetryConfig(SegmentConfig):
 
 
 class NetworkLogConfig(SegmentConfig):
-    pass
+    lines_per_second: float = Field(default=3.0, gt=0, le=50)
+    nodes: int = Field(default=64, ge=2, le=1000)
+    incident_chance: float = Field(default=0.02, ge=0, le=1)
 
 
 class SegmentsConfig(_Model):

@@ -44,3 +44,6 @@ speed = 1.0
 [segments.network_log]
 enabled = true
 speed = 1.0
+lines_per_second = 3.0  # average; lines come in bursts, up to 50
+nodes = 64              # size of the pretend cluster, 2-1000
+incident_chance = 0.02  # share of lines that start a small failure and recovery, 0-1
