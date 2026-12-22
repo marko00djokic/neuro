@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Local settings
+.claude/settings.local.json
+
+# Phase 5 output
+recordings/
