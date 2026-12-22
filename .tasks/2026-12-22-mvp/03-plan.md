@@ -15,7 +15,7 @@ For the executing agent. Read `CLAUDE.md`, `docs/ARCHITECTURE.md` and `02-analyz
   Check: `uv run neuro --version`, pytest and ruff pass.
 
 ## Phase 2: core
-- [ ] **3. Config.** `core/config.py` and the root `config.toml` with every option commented. CLI options: `--config`, `--duration`, `--seed`; they override the file.
+- [x] **3. Config.** `core/config.py` and the root `config.toml` with every option commented. CLI options: `--config`, `--duration`, `--seed`; they override the file.
   Check: tests for durations, lookup order, unknown key, invalid value, and exit code 2 without a traceback.
 - [ ] **4. Events, segment base, scheduler, countdown.** No UI. Test with small fake segments defined in the tests.
   Check: tests for order, repeat, parallel background lane, disabled segments, speed, same seed giving the same events, and an empty main sequence not crashing.

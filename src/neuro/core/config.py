@@ -1,0 +1,143 @@
+"""Settings: Pydantic models, TOML loading and duration parsing."""
+
+import re
+import tomllib
+from pathlib import Path
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError
+
+USER_CONFIG = Path("~/.config/neuro/config.toml")
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+_DURATION = re.compile(r"(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?")
+
+
+class ConfigError(Exception):
+    """A problem with the settings, worded for the user."""
+
+
+def parse_duration(value: Any) -> float:
+    """Turn "90s", "10m", "1h30m" or "0" into seconds."""
+    text = value.strip().lower() if isinstance(value, str) else ""
+    if text == "0":
+        return 0.0
+    match = _DURATION.fullmatch(text)
+    if not text or match is None:
+        raise ValueError(f'{value!r} is not a duration; use text such as "90s", "10m" or "1h30m"')
+    hours, minutes, seconds = (int(part or 0) for part in match.groups())
+    return float(hours * 3600 + minutes * 60 + seconds)
+
+
+Duration = Annotated[float, BeforeValidator(parse_duration), Field(ge=0)]
+SegmentDuration = Annotated[float, BeforeValidator(parse_duration), Field(gt=0)]
+MainSegmentName = Literal["model_load", "training", "inference"]
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True, allow_inf_nan=False)
+
+
+class AppConfig(_Model):
+    duration: Duration = 600.0
+    sequence: list[MainSegmentName] = ["model_load", "training", "inference"]
+    theme: Literal["matrix"] = "matrix"
+    log_fps: int = Field(default=15, ge=1, le=60)
+    chart_fps: int = Field(default=3, ge=1, le=30)
+    log_lines: int = Field(default=1000, ge=100, le=100_000)
+    chart_points: int = Field(default=240, ge=10, le=5000)
+    seed: int = Field(default=0, ge=0)
+
+
+class SegmentConfig(_Model):
+    """Options that every segment has."""
+
+    enabled: bool = True
+    speed: float = Field(default=1.0, gt=0, le=100)
+
+
+class MainSegmentConfig(SegmentConfig):
+    """Segments that take turns also have a length."""
+
+    duration: SegmentDuration = 60.0
+
+
+class ModelLoadConfig(MainSegmentConfig):
+    duration: SegmentDuration = 45.0
+
+
+class TrainingConfig(MainSegmentConfig):
+    duration: SegmentDuration = 90.0
+
+
+class InferenceConfig(MainSegmentConfig):
+    duration: SegmentDuration = 60.0
+
+
+class TelemetryConfig(SegmentConfig):
+    pass
+
+
+class NetworkLogConfig(SegmentConfig):
+    pass
+
+
+class SegmentsConfig(_Model):
+    model_load: ModelLoadConfig = ModelLoadConfig()
+    training: TrainingConfig = TrainingConfig()
+    inference: InferenceConfig = InferenceConfig()
+    telemetry: TelemetryConfig = TelemetryConfig()
+    network_log: NetworkLogConfig = NetworkLogConfig()
+
+
+class Config(_Model):
+    app: AppConfig = AppConfig()
+    segments: SegmentsConfig = SegmentsConfig()
+
+
+def find_config(explicit: Path | None = None) -> Path | None:
+    """Return the settings file to use, or None for the built-in defaults."""
+    if explicit is not None:
+        return explicit
+    user = USER_CONFIG.expanduser()
+    if user.is_file():
+        return user
+    repo = REPO_ROOT / "config.toml"
+    # The second check makes sure this is our repo and not a parent of site-packages.
+    if repo.is_file() and (REPO_ROOT / "pyproject.toml").is_file():
+        return repo
+    return None
+
+
+def load_config(explicit: Path | None = None) -> Config:
+    """Load the settings; every problem is raised as ConfigError."""
+    path = find_config(explicit)
+    if path is None:
+        return Config()
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except OSError as error:
+        raise ConfigError(f"{path}: cannot read the file: {error.strerror}") from error
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
+        raise ConfigError(f"{path}: not valid TOML: {error}") from error
+    try:
+        return Config.model_validate(data)
+    except ValidationError as error:
+        problems = [f"  {_key(item['loc'])}: {_reason(item)}" for item in error.errors()]
+        raise ConfigError("\n".join([f"{path}: invalid settings", *problems])) from error
+
+
+def _key(loc: tuple[int | str, ...]) -> str:
+    key = ""
+    for part in loc:
+        key += f"[{part}]" if isinstance(part, int) else f".{part}" if key else part
+    return key
+
+
+def _reason(item: Any) -> str:
+    if item["type"] == "extra_forbidden":
+        return "unknown key"
+    reason = item["msg"].removeprefix("Value error, ")
+    if item["type"] == "value_error":
+        return reason
+    return f"{reason} (got {item['input']!r})"
