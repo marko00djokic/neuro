@@ -17,7 +17,7 @@ from textual.widgets import Static
 from textual_plotext import PlotextPlot
 
 from neuro.core.events import Grid, Log, Metric, Progress
-from neuro.ui.theme import CYAN, GREEN, HEAT, LEVEL_COLORS, LEVEL_NAMES, LINE, MUTED, TEXT
+from neuro.ui.theme import CYAN, GREEN, HEAT, LEVEL_COLORS, LEVEL_NAMES, LINE, MUTED, RED, TEXT
 from neuro.ui.views import ChartSpec, Tile
 
 
@@ -35,15 +35,19 @@ class StatusBar(Static):
         super().__init__(id="status")
         self._shown = ""
 
-    def show(self, segment: str | None, elapsed: float, remaining: float | None) -> None:
+    def show(
+        self, segment: str | None, elapsed: float, remaining: float | None, camera: str = ""
+    ) -> None:
         left = "no auto-stop" if remaining is None else f"stops in {clock(remaining + 0.999)}"
-        text = f"{segment or 'idle'}\n{clock(elapsed)}\n{left}"
+        text = f"{segment or 'idle'}\n{clock(elapsed)}\n{left}\n{camera}"
         if text == self._shown:
             return
         self._shown = text
         self.update(
             Text.assemble(
                 (" NEURO ", f"bold reverse {GREEN}"),
+                # First, so that a narrow terminal never cuts it off.
+                (f" ● {camera} " if camera else "", f"bold reverse {RED}"),
                 (f"  {segment or 'idle'}", f"bold {TEXT}"),
                 ("   up ", MUTED),
                 (clock(elapsed), TEXT),

@@ -1,12 +1,14 @@
 """Command line entry point."""
 
 import argparse
+import contextlib
 import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 
 from neuro import __version__
+from neuro.capture.camera import Camera
 from neuro.core.config import Config, ConfigError, load_config, parse_duration
 
 
@@ -36,6 +38,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--seed", type=_seed, metavar="N", help="same number = same show; 0 = random"
     )
+    parser.add_argument(
+        "--camera", action="store_true", help="record the camera from the start (needs FFmpeg)"
+    )
     return parser
 
 
@@ -45,7 +50,13 @@ def resolve_config(args: argparse.Namespace) -> Config:
     overrides = {
         key: value for key in ("duration", "seed") if (value := getattr(args, key)) is not None
     }
-    return config.model_copy(update={"app": config.app.model_copy(update=overrides)})
+    camera = {"autostart": True} if args.camera else {}
+    return config.model_copy(
+        update={
+            "app": config.app.model_copy(update=overrides),
+            "camera": config.camera.model_copy(update=camera),
+        }
+    )
 
 
 def _drop_unwritable_output() -> None:
@@ -70,8 +81,16 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     from neuro.ui.app import NeuroApp  # slow to import, not needed for --help or errors
 
-    app = NeuroApp(config)
-    app.run()
+    camera = Camera(config.camera)
+    app = NeuroApp(config, camera=camera)
+    try:
+        app.run()
+    finally:
+        news = camera.close()
+    # The log panel is gone by now, so say it on the normal screen.
+    with contextlib.suppress(OSError):
+        for log in news:
+            print(f"neuro: camera: {log.text}")
     _drop_unwritable_output()
     return app.return_code or 0
 

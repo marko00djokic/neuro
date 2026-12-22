@@ -5,7 +5,7 @@ import tomllib
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, ValidationError
 
 USER_CONFIG = Path("~/.config/neuro/config.toml")
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -47,6 +47,25 @@ class AppConfig(_Model):
     log_lines: int = Field(default=1000, ge=100, le=100_000)
     chart_points: int = Field(default=240, ge=10, le=5000)
     seed: int = Field(default=0, ge=0)
+
+
+def _absolute_folder(value: str) -> str:
+    # neuro runs from any directory, so a relative folder would end up anywhere.
+    if not value.startswith(("/", "~/")):
+        raise ValueError('must start with "/" or "~/"')
+    return value
+
+
+class CameraConfig(_Model):
+    autostart: bool = False
+    device: str = Field(default="/dev/video0", min_length=1)
+    input_format: Literal["mjpeg", "yuyv422"] = "mjpeg"
+    width: int = Field(default=1280, ge=160, le=3840)
+    height: int = Field(default=720, ge=120, le=2160)
+    fps: int = Field(default=30, ge=1, le=60)
+    folder: Annotated[str, AfterValidator(_absolute_folder)] = "~/Videos/neuro"
+    preset: Literal["ultrafast", "superfast", "veryfast", "faster", "medium"] = "ultrafast"
+    crf: int = Field(default=23, ge=0, le=51)
 
 
 class SegmentConfig(_Model):
@@ -117,6 +136,7 @@ class SegmentsConfig(_Model):
 
 class Config(_Model):
     app: AppConfig = AppConfig()
+    camera: CameraConfig = CameraConfig()
     segments: SegmentsConfig = SegmentsConfig()
 
 

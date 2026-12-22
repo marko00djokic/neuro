@@ -105,3 +105,28 @@ def test_closed_terminal_window(start):
     os.close(terminal.slave)
     os.close(terminal.master)
     assert terminal.process.wait(timeout=10) == 0
+
+
+@pytest.mark.parametrize("way", ["timer", "signal", "keyboard", "closed window"])
+def test_every_exit_finishes_the_recording(start, tmp_path, way):
+    config = tmp_path / "camera.toml"
+    config.write_text(f"[camera]\nautostart = true\nfolder = '{tmp_path}/videos'")
+    terminal = start("--config", str(config), "--duration", "3s" if way == "timer" else "0")
+    terminal.wait_until_running()
+    match way:
+        case "signal":
+            terminal.process.send_signal(signal.SIGTERM)
+        case "keyboard":
+            os.write(terminal.master, b"\x03")
+            time.sleep(0.5)
+            os.write(terminal.master, b"y")
+        case "closed window":
+            os.close(terminal.slave)
+            os.close(terminal.master)
+    if way == "closed window":
+        assert terminal.process.wait(timeout=10) == 0
+    else:
+        terminal.assert_clean_exit()
+        assert b"neuro: camera: saved" in terminal.output
+    (video,) = (tmp_path / "videos").iterdir()
+    assert video.read_text() == "picture\nend\n"

@@ -12,3 +12,5 @@ One entry per lasting choice, newest last. If one is reversed, mark the old entr
 8. **Issue, branch and PR for every step; no commits to `main`** (2026-12-22). Requested by the user. Details in `WORKFLOW.md`.
 9. **Own log widget instead of `RichLog`** (2026-12-22). `RichLog` and `Static.update` lay out the whole screen on every write. Replacing the first and passing `layout=False` to the second cut CPU use from about 27% to 21% of a core.
 10. **Auto-stop after 5 hours by default** (2026-12-22). Requested by the user; it was 10 minutes. The longest measured run is still 30 minutes.
+11. **Camera recording before screen recording** (2026-12-22). Requested by the user. Off unless asked for by command, `--camera` or `camera.autostart`.
+12. **Matroska files, `ultrafast` preset** (2026-12-22). A recording can last 5 hours: MKV survives a crash, which plain MP4 does not, and the preset halves the CPU time. Convert without loss: `ffmpeg -i in.mkv -c copy out.mp4`.

@@ -12,13 +12,14 @@ from textual.containers import Horizontal, Vertical
 from textual.events import Resize
 from textual.widgets import Input
 
+from neuro.capture.camera import Camera, State
 from neuro.core.config import Config
 from neuro.core.countdown import Countdown
 from neuro.core.events import Event, Grid, Log, Metric, Progress, Token
 from neuro.core.scheduler import Scheduler
 from neuro.segments import SEGMENTS
 from neuro.segments.base import Segment
-from neuro.ui.panels import Chart, Heatmap, LogPanel, ProgressLine, StatusBar, Stream, Tiles
+from neuro.ui.panels import Chart, Heatmap, LogPanel, ProgressLine, StatusBar, Stream, Tiles, clock
 from neuro.ui.stop_dialog import StopDialog
 from neuro.ui.theme import MATRIX
 from neuro.ui.views import EMPTY, TELEMETRY_CHART, TELEMETRY_TILES, VIEWS
@@ -31,6 +32,8 @@ _FULL_WIDTH, _FULL_HEIGHT = 120, 35
 
 _COMMANDS = {
     "help": "list the commands",
+    "camera": "record the camera to a file",
+    "camera stop": "finish the recording",
     "stop": "leave neuro, after a confirmation (also Ctrl+C, Ctrl+Q)",
 }
 
@@ -46,7 +49,12 @@ class NeuroApp(App[None]):
         Binding("ctrl+c,ctrl+q", "ask_stop", "Stop", priority=True, show=False),
     ]
 
-    def __init__(self, config: Config, registry: Mapping[str, type[Segment]] = SEGMENTS) -> None:
+    def __init__(
+        self,
+        config: Config,
+        registry: Mapping[str, type[Segment]] = SEGMENTS,
+        camera: Camera | None = None,
+    ) -> None:
         super().__init__()
         # Before mounting, because the stylesheet uses variables of the theme.
         self.register_theme(MATRIX)
@@ -54,6 +62,9 @@ class NeuroApp(App[None]):
         self._settings = config.app
         self._scheduler = Scheduler(config, registry)
         self._countdown = Countdown(config.app.duration)
+        # Whoever runs the app closes the camera afterwards, so that the UI never waits for it.
+        self._camera = camera or Camera(config.camera)
+        self._autostart_camera = config.camera.autostart
         self._last_tick = 0.0
         self._run: int | None = None
 
@@ -89,6 +100,8 @@ class NeuroApp(App[None]):
         loop = asyncio.get_running_loop()
         for number in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
             loop.add_signal_handler(number, self._leave)
+        if self._autostart_camera:
+            self._log_panel.add(self._camera.start())
         self._last_tick = monotonic()
         self.set_interval(1 / self._settings.log_fps, self._tick)
         self.set_interval(1 / self._settings.chart_fps, self._draw_charts)
@@ -108,9 +121,23 @@ class NeuroApp(App[None]):
             self._run = self._scheduler.run
             self._switch_view(self._scheduler.current)
         self._show(events)
+        self._log_panel.add(self._camera.poll())
         self._status.show(
-            self._scheduler.current, self._countdown.elapsed, self._countdown.remaining
+            self._scheduler.current,
+            self._countdown.elapsed,
+            self._countdown.remaining,
+            self._camera_label(),
         )
+
+    def _camera_label(self) -> str:
+        """Text of the indicator; empty only when the camera is off."""
+        match self._camera.state:
+            case State.OFF:
+                return ""
+            case State.RECORDING:
+                return f"REC {clock(self._camera.seconds)}"
+            case state:
+                return f"CAMERA {state.value}"
 
     def _show(self, events: list[Event]) -> None:
         self._log_panel.add(event for event in events if isinstance(event, Log))
@@ -145,13 +172,17 @@ class NeuroApp(App[None]):
     def on_input_submitted(self, event: Input.Submitted) -> None:
         text = event.value.strip()
         event.input.clear()
-        match text.lower():
+        match " ".join(text.lower().split()):
             case "":
                 pass
             case "stop":
                 self.action_ask_stop()
+            case "camera":
+                self._log_panel.add(self._camera.start())
+            case "camera stop":
+                self._log_panel.add(self._camera.stop())
             case "help":
-                self._reply(*(f"{name:<6}{about}" for name, about in _COMMANDS.items()))
+                self._reply(*(f"{name:<13}{about}" for name, about in _COMMANDS.items()))
             case _:
                 self._reply(f"unknown command: {text}", level="warn")
 
