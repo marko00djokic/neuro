@@ -34,7 +34,7 @@ For the executing agent. Read `CLAUDE.md`, `docs/ARCHITECTURE.md` and `02-analyz
   Check for 8 to 11: each has a test for determinism, value ranges and its config options.
 - [x] **12. Look.** One finished dark theme, `matrix`: consistent colors, clear log levels, uneven log rhythm with bursts and pauses. Text should be dense and technical, and vary enough that repetition is not obvious within a few minutes.
   Check: save a screenshot from `run_test` for each main segment, look at it, and fix what looks wrong.
-- [ ] **13. Endurance.** Run 30 minutes in a real or pseudo terminal at 120x35 and sample memory and CPU.
+- [x] **13. Endurance.** Run 30 minutes in a real or pseudo terminal at 120x35 and sample memory and CPU.
   Check: limits from `01-task.md` hold, and memory is flat after the first 5 minutes. If CPU is too high, lower `chart_fps` first.
 
 ## Closing
