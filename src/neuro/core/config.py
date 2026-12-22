@@ -75,7 +75,11 @@ class InferenceConfig(MainSegmentConfig):
 
 
 class TelemetryConfig(SegmentConfig):
-    pass
+    samples_per_second: float = Field(default=2.0, ge=0.1, le=20)
+    vram_gb: float = Field(default=80.0, gt=0, le=10_000)
+    max_power: float = Field(default=700.0, gt=0, le=10_000)
+    max_temp: float = Field(default=84.0, ge=50, le=100)
+    report_every: float = Field(default=6.0, ge=0.5, le=3600)
 
 
 class NetworkLogConfig(SegmentConfig):
