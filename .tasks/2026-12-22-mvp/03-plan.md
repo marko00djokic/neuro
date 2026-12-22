@@ -11,7 +11,7 @@ For the executing agent. Read `CLAUDE.md`, `docs/ARCHITECTURE.md` and `02-analyz
 ## Phase 1: skeleton
 - [x] **1. Git.** The repo is already cloned with `origin` set, but has no commits. The local branch is `main`, but the empty GitHub repo has `main2` as its default branch; push with `git push -u origin main`, then make sure the GitHub default is `main` (`gh repo edit --default-branch main`). Write a `.gitignore` (Python, `.venv`, tool caches, `.claude/settings.local.json`, `recordings/`). Commit the existing docs and push.
   Check: the docs are visible on GitHub.
-- [ ] **2. Package.** `pyproject.toml` with a `src` layout, package `neuro`, script `neuro = "neuro.cli:main"`, Python >= 3.12, dependencies from `02-analyze.md`, dev tools in a dev group, ruff and pytest settings (`asyncio_mode = "auto"`). Commit `uv.lock`. Add `cli.py` with `--version`.
+- [x] **2. Package.** `pyproject.toml` with a `src` layout, package `neuro`, script `neuro = "neuro.cli:main"`, Python >= 3.12, dependencies from `02-analyze.md`, dev tools in a dev group, ruff and pytest settings (`asyncio_mode = "auto"`). Commit `uv.lock`. Add `cli.py` with `--version`.
   Check: `uv run neuro --version`, pytest and ruff pass.
 
 ## Phase 2: core
