@@ -2,24 +2,32 @@
 
 import asyncio
 import signal
+from collections.abc import Mapping
 from time import monotonic
 from typing import ClassVar
 
 from textual.app import App, ComposeResult
 from textual.binding import Binding
+from textual.containers import Horizontal, Vertical
+from textual.events import Resize
 from textual.widgets import Input
 
 from neuro.core.config import Config
 from neuro.core.countdown import Countdown
-from neuro.core.events import Event, Log
+from neuro.core.events import Event, Grid, Log, Metric, Progress
 from neuro.core.scheduler import Scheduler
 from neuro.segments import SEGMENTS
-from neuro.ui.panels import LogPanel, StatusBar
+from neuro.segments.base import Segment
+from neuro.ui.panels import Chart, Heatmap, LogPanel, ProgressLine, StatusBar, Tiles
 from neuro.ui.stop_dialog import StopDialog
 from neuro.ui.theme import MATRIX
+from neuro.ui.views import EMPTY, TELEMETRY_CHART, TELEMETRY_TILES, VIEWS
 
 # After a pause such as a suspended laptop, do not replay all of the missed time.
 _LONGEST_STEP = 1.0
+
+# Smallest terminal that shows the right column.
+_FULL_WIDTH, _FULL_HEIGHT = 120, 35
 
 _COMMANDS = {
     "help": "list the commands",
@@ -38,31 +46,52 @@ class NeuroApp(App[None]):
         Binding("ctrl+c,ctrl+q", "ask_stop", "Stop", priority=True, show=False),
     ]
 
-    def __init__(self, config: Config) -> None:
+    def __init__(self, config: Config, registry: Mapping[str, type[Segment]] = SEGMENTS) -> None:
         super().__init__()
         # Before mounting, because the stylesheet uses variables of the theme.
         self.register_theme(MATRIX)
         self.theme = config.app.theme
         self._settings = config.app
-        self._scheduler = Scheduler(config, SEGMENTS)
+        self._scheduler = Scheduler(config, registry)
         self._countdown = Countdown(config.app.duration)
         self._last_tick = 0.0
+        self._run: int | None = None
+
+        # Kept as attributes: a query from the app would search the dialog while it is open,
+        # and the first resize arrives before anything is mounted.
+        self._status = StatusBar()
+        self._log_panel = LogPanel(config.app.log_lines)
+        self._tiles = Tiles()
+        self._main_chart = Chart(config.app.chart_points, id="main-chart")
+        self._telemetry_chart = Chart(config.app.chart_points, id="telemetry-chart")
+        self._heatmap = Heatmap()
+        self._side = Vertical(id="side")
+        self._progress = ProgressLine()
 
     def compose(self) -> ComposeResult:
-        yield StatusBar()
-        yield LogPanel(self._settings.log_lines)
+        yield self._status
+        with Horizontal(id="body"):
+            yield self._log_panel
+            with self._side:
+                yield self._tiles
+                yield self._main_chart
+                yield self._telemetry_chart
+                yield self._heatmap
+        yield self._progress
         yield Input(placeholder="type help or stop", id="command")
 
     def on_mount(self) -> None:
         self.query_one("#command").focus()
-        # Panels are kept because a query from the app searches the dialog while it is open.
-        self._status = self.query_one(StatusBar)
-        self._log_panel = self.query_one(LogPanel)
+        self._telemetry_chart.use(TELEMETRY_CHART)
         loop = asyncio.get_running_loop()
         for number in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
             loop.add_signal_handler(number, self._leave)
         self._last_tick = monotonic()
         self.set_interval(1 / self._settings.log_fps, self._tick)
+        self.set_interval(1 / self._settings.chart_fps, self._draw_charts)
+
+    def on_resize(self, event: Resize) -> None:
+        self._side.display = event.size.width >= _FULL_WIDTH and event.size.height >= _FULL_HEIGHT
 
     def _tick(self) -> None:
         now = monotonic()
@@ -71,13 +100,41 @@ class NeuroApp(App[None]):
         if self._countdown.expired:
             self._leave()
             return
-        self._show(self._scheduler.tick(min(dt, _LONGEST_STEP)))
+        events = self._scheduler.tick(min(dt, _LONGEST_STEP))
+        if self._run != self._scheduler.run:
+            self._run = self._scheduler.run
+            self._switch_view(self._scheduler.current)
+        self._show(events)
         self._status.show(
             self._scheduler.current, self._countdown.elapsed, self._countdown.remaining
         )
 
     def _show(self, events: list[Event]) -> None:
         self._log_panel.add(event for event in events if isinstance(event, Log))
+        for event in events:
+            match event:
+                case Metric():
+                    self._tiles.add(event)
+                    self._main_chart.add(event)
+                    self._telemetry_chart.add(event)
+                case Progress():
+                    self._progress.show(event)
+                case Grid():
+                    self._heatmap.show(event)
+
+    def _switch_view(self, segment: str | None) -> None:
+        view = VIEWS.get(segment or "", EMPTY)
+        self._tiles.use(TELEMETRY_TILES, view.tiles)
+        self._main_chart.use(view.chart)
+        self._heatmap.use(view.grid, view.grid_title)
+        self._progress.clear()
+
+    def _draw_charts(self) -> None:
+        if self._side.display:
+            self._tiles.draw()
+            self._main_chart.draw()
+            self._telemetry_chart.draw()
+            self._heatmap.draw()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         text = event.value.strip()
