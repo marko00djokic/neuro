@@ -74,6 +74,16 @@ class ModelLoadConfig(MainSegmentConfig):
 
 class TrainingConfig(MainSegmentConfig):
     duration: SegmentDuration = 90.0
+    steps_per_second: float = Field(default=4.0, gt=0, le=60)
+    layers: int = Field(default=24, ge=1, le=200)
+    start_loss: float = Field(default=10.8, gt=0, le=100)
+    final_loss: float = Field(default=1.9, gt=0, le=100)
+    learning_rate: float = Field(default=3e-4, gt=0, le=1)
+    warmup: float = Field(default=0.08, ge=0, lt=1)
+    spike_chance: float = Field(default=0.008, ge=0, le=1)
+    eval_every: int = Field(default=50, ge=1)
+    checkpoint_every: int = Field(default=120, ge=1)
+    lines_per_second: float = Field(default=2.0, gt=0, le=50)
 
 
 class InferenceConfig(MainSegmentConfig):
