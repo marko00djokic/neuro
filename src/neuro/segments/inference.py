@@ -140,7 +140,7 @@ class Inference(MainSegment):
         r = self.rng
         return _log(
             "debug",
-            r.choice(
+            self.pick(
                 (
                     f"draft accepted {r.randint(2, 5)}/5, mean {r.uniform(2.4, 4.1):.2f}",
                     f"sampler t=0.7 top_p=0.95 entropy={r.uniform(0.2, 3.4):.2f} nats",

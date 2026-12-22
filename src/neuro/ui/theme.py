@@ -6,6 +6,7 @@ BACKGROUND = "#050a07"
 PANEL = "#0a130d"
 LINE = "#1c4a2c"
 TEXT = "#a9d8b6"
+DIM = "#7ba788"
 MUTED = "#4f7a5c"
 GREEN = "#35e06f"
 CYAN = "#41d6c3"
@@ -15,7 +16,15 @@ RED = "#ff5f56"
 # Heatmap colors from 0.0 to 1.0.
 HEAT = ("#07100a", "#0d3a20", "#16844a", "#35e06f", "#d8ffe2")
 
-LEVEL_COLORS = {"debug": MUTED, "info": CYAN, "ok": GREEN, "warn": AMBER, "error": RED}
+# Color of the level name and of the message.
+LEVEL_COLORS = {
+    "debug": (MUTED, DIM),
+    "info": (CYAN, TEXT),
+    "ok": (GREEN, TEXT),
+    "warn": (AMBER, AMBER),
+    "error": (RED, RED),
+}
+LEVEL_NAMES = {"debug": "DBG", "info": "INF", "ok": "OK", "warn": "WRN", "error": "ERR"}
 
 MATRIX = Theme(
     name="matrix",
@@ -24,7 +33,7 @@ MATRIX = Theme(
     accent=GREEN,
     foreground=TEXT,
     background=BACKGROUND,
-    surface=PANEL,
+    surface=BACKGROUND,
     panel=PANEL,
     success=GREEN,
     warning=AMBER,

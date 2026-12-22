@@ -109,7 +109,7 @@ class ModelLoad(MainSegment):
 
     def _remark(self) -> Log:
         r = self.rng
-        return r.choice(
+        return self.pick(
             (
                 _log(
                     "info",

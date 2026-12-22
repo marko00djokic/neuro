@@ -5,7 +5,7 @@ Screen {
 
 #status {
     height: 1;
-    background: $surface;
+    background: $panel;
 }
 
 #body {
@@ -60,9 +60,6 @@ Stream {
     border: round $line;
     border-title-color: $primary;
     padding: 0 1;
-    /* With "hidden" for y the log could not follow its last line. */
-    overflow: hidden scroll;
-    scrollbar-size: 0 0;
 }
 
 #command {
@@ -85,7 +82,7 @@ StopDialog {
     width: 44;
     height: 9;
     border: round $primary;
-    background: $surface;
+    background: $panel;
     padding: 1 2;
     align: center middle;
 }
