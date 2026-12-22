@@ -1,6 +1,7 @@
 """Command line entry point."""
 
 import argparse
+import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -47,14 +48,32 @@ def resolve_config(args: argparse.Namespace) -> Config:
     return config.model_copy(update={"app": config.app.model_copy(update=overrides)})
 
 
+def _drop_unwritable_output() -> None:
+    """When the terminal window is gone, keep Python from failing on its last flush."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.flush()
+        except OSError:
+            os.dup2(os.open(os.devnull, os.O_WRONLY), stream.fileno())
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
-        resolve_config(args)
+        config = resolve_config(args)
     except ConfigError as error:
         print(f"neuro: {error}", file=sys.stderr)
         return 2
-    return 0
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        print("neuro: needs a terminal; input and output cannot be redirected", file=sys.stderr)
+        return 2
+
+    from neuro.ui.app import NeuroApp  # slow to import, not needed for --help or errors
+
+    app = NeuroApp(config)
+    app.run()
+    _drop_unwritable_output()
+    return app.return_code or 0
 
 
 if __name__ == "__main__":
