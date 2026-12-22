@@ -1,0 +1,46 @@
+# neuro settings.
+#
+# Used when neither --config nor ~/.config/neuro/config.toml is given.
+# Files are not merged: a key missing here falls back to the built-in default.
+# Durations are text: "90s", "10m", "1h30m".
+
+[app]
+duration = "10m"        # auto-stop; "0" = never
+sequence = ["model_load", "training", "inference"]  # order of the main segments
+theme = "matrix"        # the only theme for now
+log_fps = 15            # log, metric and progress refreshes per second, 1-60
+chart_fps = 3           # chart refreshes per second, 1-30; charts cost the most CPU
+log_lines = 1000        # log lines kept in memory, 100-100000
+chart_points = 240      # points kept per chart line, 10-5000
+seed = 0                # same number = same show; 0 = different on every run
+
+# Every segment has:
+#   enabled   false removes it from the show
+#   speed     2.0 = twice as fast, up to 100
+# Main segments, the ones in app.sequence, also have:
+#   duration  how long the segment stays on screen before the next one
+
+[segments.model_load]
+enabled = true
+duration = "45s"
+speed = 1.0
+
+[segments.training]
+enabled = true
+duration = "90s"
+speed = 1.0
+
+[segments.inference]
+enabled = true
+duration = "60s"
+speed = 1.0
+
+# Background segments run all the time, next to the main one.
+
+[segments.telemetry]
+enabled = true
+speed = 1.0
+
+[segments.network_log]
+enabled = true
+speed = 1.0
