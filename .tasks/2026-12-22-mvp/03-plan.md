@@ -38,5 +38,5 @@ For the executing agent. Read `CLAUDE.md`, `docs/ARCHITECTURE.md` and `02-analyz
   Check: limits from `01-task.md` hold, and memory is flat after the first 5 minutes. If CPU is too high, lower `chart_fps` first.
 
 ## Closing
-- [ ] **14. Install and document.** `uv tool install --editable .`, then run `neuro` from another directory. Write `README.md` (what it is, stating that it is a simulation; install, usage, config) and `docs/modules/` files for config, scheduler, UI and segments.
+- [x] **14. Install and document.** `uv tool install --editable .`, then run `neuro` from another directory. Write `README.md` (what it is, stating that it is a simulation; install, usage, config) and `docs/modules/` files for config, scheduler, UI and segments.
 - [ ] **15. Close.** Go through the acceptance criteria in `01-task.md` one by one and tick only what you verified. Write `04-result.md`, set the task to `done`, update `docs/STATUS.md` and `docs/ROADMAP.md`, commit and push. Tell the user in Serbian what works, what does not, and how to start it.

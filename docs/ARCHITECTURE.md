@@ -1,6 +1,6 @@
 # Architecture
 
-This is the target design. Update it when the code differs.
+Update this file when the code differs.
 
 ## Layout
 ```
@@ -39,7 +39,7 @@ The UI owns the only clock. Core and segments receive elapsed time as `dt`, so t
 
 ## Segment contract
 ```python
-class Segment(ABC):
+class Segment(ABC):                        # main segments extend MainSegment
     name: ClassVar[str]                    # equals the config block name
     lane: ClassVar[Literal["main", "background"]]
     def __init__(self, cfg: SegmentConfig, rng: random.Random): ...
@@ -63,7 +63,7 @@ class Segment(ABC):
 2. Register it in `segments/__init__.py`.
 3. Add a `[segments.<name>]` block to `config.toml`, and the name to `app.sequence` if its lane is `main`.
 4. For a `main` segment, add a `View` to `ui/views.py`: its chart, tiles, grid and whether it streams text.
-5. Add a test and `docs/modules/<name>.md`.
+5. Add a test and a row in `docs/modules/segments.md`.
 
 ## Config
 Lookup order, first match wins; files are not merged:
@@ -88,6 +88,7 @@ enabled = true
 duration = "90s"        # main lane only
 speed = 1.0             # 2.0 = twice as fast
 ```
+This is an excerpt; `config.toml` lists every option.
 Unknown keys and invalid values are errors. The CLI prints the file, key and reason without a traceback, and exits with code 2.
 
 ## Exits
@@ -95,6 +96,6 @@ Unknown keys and invalid values are errors. The CLI prints the file, key and rea
 |---|---|---|
 | `stop` + Enter, Ctrl+C, Ctrl+Q | yes | 0 |
 | Auto-stop timer, even with the dialog open | no | 0 |
-| SIGTERM, SIGHUP | no | 0 |
+| SIGTERM, SIGHUP, SIGINT from outside | no | 0 |
 
 The simulation keeps running behind the dialog. The terminal must be restored in every case.
