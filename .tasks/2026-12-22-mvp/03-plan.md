@@ -17,7 +17,7 @@ For the executing agent. Read `CLAUDE.md`, `docs/ARCHITECTURE.md` and `02-analyz
 ## Phase 2: core
 - [x] **3. Config.** `core/config.py` and the root `config.toml` with every option commented. CLI options: `--config`, `--duration`, `--seed`; they override the file.
   Check: tests for durations, lookup order, unknown key, invalid value, and exit code 2 without a traceback.
-- [ ] **4. Events, segment base, scheduler, countdown.** No UI. Test with small fake segments defined in the tests.
+- [x] **4. Events, segment base, scheduler, countdown.** No UI. Test with small fake segments defined in the tests.
   Check: tests for order, repeat, parallel background lane, disabled segments, speed, same seed giving the same events, and an empty main sequence not crashing.
 - [ ] **5. App shell and exits.** Header (title, elapsed, remaining), log panel, input line that has focus on start. `stop` ignores case and surrounding spaces; `help` lists commands; anything else logs "unknown command". Dialog: Yes/No buttons, `y`/`n` keys, Esc means no, "No" focused by default. Implement the whole "Exits" table.
   Check: `run_test` tests for each keyboard exit, the "no" path, a second Ctrl+C with the dialog open, and the timer firing with the dialog open. Test SIGTERM on the real process and confirm that the terminal is restored.
