@@ -2,7 +2,8 @@
 
 from neuro.segments.base import Segment
 from neuro.segments.network_log import NetworkLog
+from neuro.segments.telemetry import Telemetry
 
-_ALL: tuple[type[Segment], ...] = (NetworkLog,)
+_ALL: tuple[type[Segment], ...] = (Telemetry, NetworkLog)
 
 SEGMENTS: dict[str, type[Segment]] = {segment.name: segment for segment in _ALL}
