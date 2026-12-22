@@ -76,7 +76,7 @@ Never read `config.toml` from the current directory: `neuro` runs from anywhere,
 
 ```toml
 [app]
-duration = "10m"        # auto-stop: "90s", "10m", "1h30m"; "0" = never
+duration = "5h"         # auto-stop: "90s", "10m", "1h30m"; "0" = never
 sequence = ["model_load", "training", "inference"]
 theme = "matrix"
 log_fps = 15            # log and metric refresh rate

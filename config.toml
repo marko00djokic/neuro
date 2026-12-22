@@ -2,10 +2,10 @@
 #
 # Used when neither --config nor ~/.config/neuro/config.toml is given.
 # Files are not merged: a key missing here falls back to the built-in default.
-# Durations are text: "90s", "10m", "1h30m".
+# Durations are text: "90s", "10m", "5h", "1h30m".
 
 [app]
-duration = "10m"        # auto-stop; "0" = never
+duration = "5h"         # auto-stop; "0" = never
 sequence = ["model_load", "training", "inference"]  # order of the main segments
 theme = "matrix"        # the only theme for now
 log_fps = 15            # log, metric and progress refreshes per second, 1-60
