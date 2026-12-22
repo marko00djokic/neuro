@@ -21,7 +21,7 @@ For the executing agent. Read `CLAUDE.md`, `docs/ARCHITECTURE.md` and `02-analyz
   Check: tests for order, repeat, parallel background lane, disabled segments, speed, same seed giving the same events, and an empty main sequence not crashing.
 - [x] **5. App shell and exits.** Header (title, elapsed, remaining), log panel, input line that has focus on start. `stop` ignores case and surrounding spaces; `help` lists commands; anything else logs "unknown command". Dialog: Yes/No buttons, `y`/`n` keys, Esc means no, "No" focused by default. Implement the whole "Exits" table.
   Check: `run_test` tests for each keyboard exit, the "no" path, a second Ctrl+C with the dialog open, and the timer firing with the dialog open. Test SIGTERM on the real process and confirm that the terminal is restored.
-- [ ] **6. First segment.** `network_log`, end to end from config to screen. Push.
+- [x] **6. First segment.** `network_log`, end to end from config to screen. Push.
   Check: `uv run neuro --duration 20s` shows moving logs and exits by itself with code 0.
 
 ## Phase 3: simulation

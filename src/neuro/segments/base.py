@@ -69,3 +69,32 @@ class Pulse:
 
     def _pause(self) -> float:
         return self.interval * (1 + self._rng.uniform(-self.jitter, self.jitter))
+
+
+class Rhythm:
+    """Uneven log rhythm: bursts of lines, then a pause; `rate` lines per second on average."""
+
+    def __init__(self, rng: random.Random, rate: float, longest_burst: int = 8) -> None:
+        self._rng = rng
+        self._interval = 1 / rate
+        self._longest_burst = longest_burst
+        self._gaps: list[float] = []
+        self._left = self._interval * rng.random()
+
+    def tick(self, dt: float) -> int:
+        """Return how many lines are due after `dt` more seconds."""
+        due = 0
+        self._left -= dt
+        while self._left <= 0:
+            due += 1
+            if not self._gaps:
+                self._plan_burst()
+            self._left += self._gaps.pop()
+        return due
+
+    def _plan_burst(self) -> None:
+        lines = self._rng.randint(1, self._longest_burst)
+        total = lines * self._interval * self._rng.uniform(0.6, 1.4)
+        short = self._interval * 0.2
+        # Popped from the end, so the long pause comes after the burst.
+        self._gaps = [total - short * (lines - 1)] + [short] * (lines - 1)
