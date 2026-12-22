@@ -1,0 +1,12 @@
+# Decisions
+
+One entry per lasting choice, newest last. If one is reversed, mark the old entry as replaced.
+
+1. **Python + Textual** (2026-12-22). Agreed with the user. Python and uv were already installed; Go and Rust save memory but were not worth the slower development. A small Textual prototype used about 43 MB.
+2. **FFmpeg as a separate process for recording** (2026-12-22). Agreed with the user. Keeps the UI smooth and covers screen, camera and audio.
+3. **Command name `neuro`, full-screen panels, input line at the bottom** (2026-12-22). Agreed with the user.
+4. **Ctrl+C opens the same dialog as `stop`** (2026-12-22). Agreed with the user. Ctrl+Q does the same, because Textual otherwise quits on it without asking.
+5. **Segments do not know about the UI** (2026-12-22). They return events, so they are testable without a terminal and cheap for an agent to understand in isolation.
+6. **Docs and code in English** (2026-12-22). Uses fewer tokens than Serbian. Conversation with the user stays in Serbian.
+7. **Task context lives in `.tasks/`, lasting knowledge in `docs/`** (2026-12-22). `.tasks/` requested by the user. Closed tasks are not read by default.
+8. **Issue, branch and PR for every step; no commits to `main`** (2026-12-22). Requested by the user. Details in `WORKFLOW.md`.
