@@ -13,11 +13,11 @@ from rich.text import Text
 from textual.color import Color, Gradient
 from textual.strip import Strip
 from textual.widget import Widget
-from textual.widgets import RichLog, Static
+from textual.widgets import Static
 from textual_plotext import PlotextPlot
 
 from neuro.core.events import Grid, Log, Metric, Progress
-from neuro.ui.theme import CYAN, GREEN, HEAT, LEVEL_COLORS, LINE, MUTED, TEXT
+from neuro.ui.theme import CYAN, GREEN, HEAT, LEVEL_COLORS, LEVEL_NAMES, LINE, MUTED, TEXT
 from neuro.ui.views import ChartSpec, Tile
 
 
@@ -50,32 +50,47 @@ class StatusBar(Static):
                 (f"   {left}", MUTED),
                 no_wrap=True,
                 overflow="ellipsis",
-            )
+            ),
+            layout=False,
         )
 
 
-class LogPanel(RichLog):
-    """Scrolling log. Lines are Text objects, so brackets are never read as markup."""
+class LogPanel(Widget):
+    """Shows the newest log lines, cut to the width of the panel.
 
-    can_focus = False
+    Not a RichLog: that one lays out the whole screen again on every write, which cost
+    more CPU than everything else together.
+    """
 
     def __init__(self, max_lines: int) -> None:
-        super().__init__(id="log", max_lines=max_lines, wrap=False, markup=False, highlight=False)
+        super().__init__(id="log")
         self.border_title = "log"
+        self.lines: deque[Strip] = deque(maxlen=max_lines)
 
     def add(self, logs: Iterable[Log]) -> None:
-        lines = [self._line(log) for log in logs]
+        # Text objects, not markup, so brackets in a message are shown as they are.
+        lines = [Strip(self._line(log).render(self.app.console)) for log in logs]
         if lines:
-            self.write(Text("\n").join(lines))
+            self.lines.extend(lines)
+            self.refresh()
+
+    def render_line(self, y: int) -> Strip:
+        width, height = self.content_size
+        index = len(self.lines) - min(len(self.lines), height) + y
+        if y >= height or index >= len(self.lines):
+            return Strip.blank(width, self.rich_style)
+        # Strips cache both results, so a line is only built once per width.
+        return self.lines[index].crop_extend(0, width, None).apply_style(self.rich_style)
 
     @staticmethod
     def _line(log: Log) -> Text:
-        color = LEVEL_COLORS[log.level]
+        level_color, text_color = LEVEL_COLORS[log.level]
+        # Kept narrow: at 120 columns the message has about 45 left.
         return Text.assemble(
             (f"{datetime.now():%H:%M:%S} ", MUTED),
-            (f"{log.level.upper():<5} ", f"bold {color}"),
-            (f"{log.source:<10} ", MUTED),
-            (log.text, color if log.level in ("warn", "error") else TEXT),
+            (f"{LEVEL_NAMES[log.level]:<3} ", f"bold {level_color}"),
+            (f"{log.source:<9} ", MUTED),
+            (log.text, text_color),
         )
 
 
@@ -139,7 +154,7 @@ class Tiles(Static):
             labels = "".join(f"{tile.label:<{width}.{width - 1}}" for tile in tiles)
             values = "".join(f"{self._value(tile):<{width}.{width - 1}}" for tile in tiles)
             lines += [Text(labels, MUTED), Text(values, f"bold {GREEN}"), Text()]
-        self.update(Text("\n").join(lines[:-1]))
+        self.update(Text("\n").join(lines[:-1]), layout=False)
 
     def _value(self, tile: Tile) -> str:
         value = self._values.get(tile.metric)
@@ -177,13 +192,22 @@ class Chart(PlotextPlot):
         self.plt.clear_figure()
         self.plt.frame(False)
         self.plt.xticks([])
-        if self._spec.limits:
-            self.plt.ylim(*self._spec.limits)
+        self._scale()
         for name, series in self._series.items():
             if len(series) > 1:
                 color = Color.parse(self._spec.lines[name]).rgb
                 self.plt.plot(list(series), marker="braille", color=color)
         self.refresh()
+
+    def _scale(self) -> None:
+        """Three evenly spaced marks; plotext's own ones skip values on small charts."""
+        values = [value for series in self._series.values() for value in series]
+        low, high = self._spec.limits or (min(values, default=0), max(values, default=0))
+        if low == high:
+            high = low + 1
+        marks = [low, (low + high) / 2, high]
+        self.plt.ylim(low, high)
+        self.plt.yticks(marks, [f"{mark:>5.{0 if high >= 100 else 1}f} " for mark in marks])
 
 
 class ProgressLine(Widget):
@@ -248,7 +272,7 @@ class Heatmap(Widget):
     def render_line(self, y: int) -> Strip:
         width, height = self.content_size
         if not self._rows or not width or y >= height:
-            return Strip.blank(width)
+            return Strip.blank(width, self.rich_style)
         top = self._levels(2 * y, 2 * height, width)
         bottom = self._levels(2 * y + 1, 2 * height, width)
         return Strip(

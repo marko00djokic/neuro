@@ -138,7 +138,7 @@ class Training(MainSegment):
         layer = f"layers.{r.randrange(self.cfg.layers)}.{r.choice(_BLOCKS)}"
         return _log(
             "debug",
-            r.choice(
+            self.pick(
                 (
                     f"{layer} grad={r.lognormvariate(-4, 0.6):.2e} upd={r.uniform(4, 26):.1f}e-4",
                     f"{layer} mean={r.gauss(0, 3):+.2f}e-4 std={r.uniform(0.6, 2.4):.2f}e-2",

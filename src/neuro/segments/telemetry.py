@@ -79,7 +79,7 @@ class Telemetry(Segment):
                 "warn",
                 f"{device} {self._temp:.0f}°C near limit {self.cfg.max_temp:.0f}°C, fan raised",
             )
-        text = r.choice(
+        text = self.pick(
             (
                 f"{device} {self._load:.0f}% {self._power:.0f}W {self._temp:.0f}°C "
                 f"sm={clock:.0f}MHz mem=2619MHz",

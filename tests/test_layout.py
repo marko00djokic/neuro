@@ -45,7 +45,7 @@ def text_of(widget):
 
 def check(app, full):
     log, progress = app.query_one(LogPanel), app.query_one(ProgressLine)
-    assert "step" in "".join(line.text for line in log.lines)
+    assert "step" in text_of(log)
     assert "training" in text_of(progress)
     assert app.query_one("#side").display == full
     for widget in (log, progress, app.query_one("#command")):
@@ -81,7 +81,8 @@ async def test_log_follows_the_last_line():
         await pilot.pause(3)
         log = app.query_one(LogPanel)
         assert len(log.lines) > log.size.height + 5
-        assert log.max_scroll_y - log.scroll_y <= 1
+        assert log.lines[-1].text.strip() in text_of(log)
+        assert log.lines[0].text.strip() not in text_of(log)
 
 
 async def test_live_resize():

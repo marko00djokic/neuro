@@ -2,6 +2,7 @@
 
 import random
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from typing import ClassVar, Literal
 
 from neuro.core.config import MainSegmentConfig, SegmentConfig
@@ -17,6 +18,15 @@ class Segment(ABC):
     def __init__(self, cfg: SegmentConfig, rng: random.Random) -> None:
         self.cfg = cfg
         self.rng = rng
+        self._last_pick = -1
+
+    def pick[T](self, options: Sequence[T]) -> T:
+        """Choose one of the options, never the same position twice in a row."""
+        index = self.rng.randrange(len(options))
+        if index == self._last_pick:
+            index = (index + self.rng.randrange(1, len(options))) % len(options)
+        self._last_pick = index
+        return options[index]
 
     @abstractmethod
     def tick(self, dt: float) -> list[Event]:
