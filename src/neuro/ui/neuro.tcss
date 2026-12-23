@@ -71,6 +71,11 @@ Stream {
 
 #command:focus {
     border: round $primary;
+    background-tint: transparent;
+}
+
+#command > .input--placeholder {
+    color: $muted;
 }
 
 StopDialog {

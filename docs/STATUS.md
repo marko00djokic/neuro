@@ -1,10 +1,10 @@
 # Status
 
-Updated: 2026-12-22
+Updated: 2026-12-23
 
-- **Phase:** 5b finished (see `ROADMAP.md`); 4 and 5a are open
-- **Active task:** none; the last one, `.tasks/2026-12-22-camera/`, is done
-- **Next step:** the user installs FFmpeg and tries a long camera recording; then agree on phase 4 (themes) or 5a (screen recording, skipped for now)
-- **Works now:** the `neuro` command runs the full simulation from any directory, stops after 5 hours, and records the camera with `camera` or `--camera`
+- **Phase:** 4 finished (see `ROADMAP.md`); only 5a is open
+- **Active task:** none; the last one, `.tasks/2026-12-23-themes/`, is done
+- **Next step:** agree with the user on 5a (screen recording, which they skipped for now); the user tries a long camera recording
+- **Works now:** the `neuro` command runs the full simulation from any directory in one of three themes, stops after 5 hours, and records the camera with `camera` or `--camera`
 - **Known bugs:** none
-- **Blocked on:** `sudo apt install ffmpeg` by the user, for recording only
+- **Blocked on:** nothing; FFmpeg is installed

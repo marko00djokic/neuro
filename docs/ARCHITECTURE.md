@@ -18,7 +18,7 @@ src/neuro/
   ui/app.py               Textual app: clock, routing of events to panels, exits
   ui/panels.py            log, output, chart, heatmap, tile and progress widgets
   ui/views.py             which metrics and grid each main segment shows
-  ui/theme.py             colors
+  ui/theme.py             colors of every theme
   ui/stop_dialog.py       yes/no dialog
   ui/neuro.tcss           layout and colors
   capture/camera.py       records the camera with FFmpeg, a separate process
@@ -80,7 +80,7 @@ Never read `config.toml` from the current directory: `neuro` runs from anywhere,
 [app]
 duration = "5h"         # auto-stop: "90s", "10m", "1h30m"; "0" = never
 sequence = ["model_load", "training", "inference"]
-theme = "matrix"
+theme = "matrix"        # or "amber", "ice"
 log_fps = 15            # log and metric refresh rate
 chart_fps = 3           # charts are the expensive part to draw
 seed = 0                # 0 = different on every run

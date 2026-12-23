@@ -14,3 +14,4 @@ One entry per lasting choice, newest last. If one is reversed, mark the old entr
 10. **Auto-stop after 5 hours by default** (2026-12-22). Requested by the user; it was 10 minutes. The longest measured run is still 30 minutes.
 11. **Camera recording before screen recording** (2026-12-22). Requested by the user. Off unless asked for by command, `--camera` or `camera.autostart`.
 12. **Matroska files, `ultrafast` preset** (2026-12-22). A recording can last 5 hours: MKV survives a crash, which plain MP4 does not, and the preset halves the CPU time. Convert without loss: `ffmpeg -i in.mkv -c copy out.mp4`.
+13. **Themes are built in, dark, and chosen only in the config** (2026-12-23). Three finished looks (`matrix`, `amber`, `ice`) instead of colors in the config, so that contrast can be tested. No switching while the app runs: log lines are stored already colored.
