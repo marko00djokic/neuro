@@ -17,7 +17,7 @@ from textual.widgets import Static
 from textual_plotext import PlotextPlot
 
 from neuro.core.events import Grid, Log, Metric, Progress
-from neuro.ui.theme import CYAN, GREEN, HEAT, LEVEL_COLORS, LEVEL_NAMES, LINE, MUTED, RED, TEXT
+from neuro.ui.theme import LEVEL_NAMES, Palette
 from neuro.ui.views import ChartSpec, Tile
 
 
@@ -31,8 +31,9 @@ def clock(seconds: float) -> str:
 class StatusBar(Static):
     """Top line: title, current segment, elapsed and remaining time."""
 
-    def __init__(self) -> None:
+    def __init__(self, palette: Palette) -> None:
         super().__init__(id="status")
+        self._palette = palette
         self._shown = ""
 
     def show(
@@ -45,13 +46,13 @@ class StatusBar(Static):
         self._shown = text
         self.update(
             Text.assemble(
-                (" NEURO ", f"bold reverse {GREEN}"),
+                (" NEURO ", f"bold reverse {self._palette.primary}"),
                 # First, so that a narrow terminal never cuts it off.
-                (f" ● {camera} " if camera else "", f"bold reverse {RED}"),
-                (f"  {segment or 'idle'}", f"bold {TEXT}"),
-                ("   up ", MUTED),
-                (clock(elapsed), TEXT),
-                (f"   {left}", MUTED),
+                (f" ● {camera} " if camera else "", f"bold reverse {self._palette.error}"),
+                (f"  {segment or 'idle'}", f"bold {self._palette.text}"),
+                ("   up ", self._palette.muted),
+                (clock(elapsed), self._palette.text),
+                (f"   {left}", self._palette.muted),
                 no_wrap=True,
                 overflow="ellipsis",
             ),
@@ -66,8 +67,9 @@ class LogPanel(Widget):
     more CPU than everything else together.
     """
 
-    def __init__(self, max_lines: int) -> None:
+    def __init__(self, palette: Palette, max_lines: int) -> None:
         super().__init__(id="log")
+        self._palette = palette
         self.border_title = "log"
         self.lines: deque[Strip] = deque(maxlen=max_lines)
 
@@ -86,14 +88,13 @@ class LogPanel(Widget):
         # Strips cache both results, so a line is only built once per width.
         return self.lines[index].crop_extend(0, width, None).apply_style(self.rich_style)
 
-    @staticmethod
-    def _line(log: Log) -> Text:
-        level_color, text_color = LEVEL_COLORS[log.level]
+    def _line(self, log: Log) -> Text:
+        level_color, text_color = self._palette.level(log.level)
         # Kept narrow: at 120 columns the message has about 45 left.
         return Text.assemble(
-            (f"{datetime.now():%H:%M:%S} ", MUTED),
+            (f"{datetime.now():%H:%M:%S} ", self._palette.muted),
             (f"{LEVEL_NAMES[log.level]:<3} ", f"bold {level_color}"),
-            (f"{log.source:<9} ", MUTED),
+            (f"{log.source:<9} ", self._palette.muted),
             (log.text, text_color),
         )
 
@@ -103,8 +104,9 @@ class Stream(Widget):
 
     _PARAGRAPHS = 12  # more than fits, so old ones can go without a visible change
 
-    def __init__(self) -> None:
+    def __init__(self, palette: Palette) -> None:
         super().__init__(id="stream")
+        self._palette = palette
         self.border_title = "output"
         self._paragraphs = deque([""], maxlen=self._PARAGRAPHS)
 
@@ -123,12 +125,13 @@ class Stream(Widget):
 
     def render(self) -> Text:
         width, height = self.content_size
+        prompt, answer = f"bold {self._palette.secondary}", self._palette.text
         lines: list[Text] = []
         for paragraph in self._paragraphs:
-            style = f"bold {CYAN}" if paragraph.startswith("> ") else TEXT
+            style = prompt if paragraph.startswith("> ") else answer
             lines += [Text(line, style) for line in wrap(paragraph, max(1, width - 1))]
         if lines:
-            lines[-1].append("▌", GREEN)
+            lines[-1].append("▌", self._palette.primary)
         return Text("\n").join(lines[-height:] if height else [])
 
 
@@ -137,8 +140,9 @@ class Tiles(Static):
 
     _COLUMNS = 4
 
-    def __init__(self) -> None:
+    def __init__(self, palette: Palette) -> None:
         super().__init__(id="tiles")
+        self._palette = palette
         self.border_title = "metrics"
         self._rows: tuple[tuple[Tile, ...], ...] = ()
         self._values: dict[str, float] = {}
@@ -153,11 +157,12 @@ class Tiles(Static):
 
     def draw(self) -> None:
         width = max(1, self.content_size.width // self._COLUMNS)
+        label_style, value_style = self._palette.muted, f"bold {self._palette.primary}"
         lines = []
         for tiles in self._rows:
             labels = "".join(f"{tile.label:<{width}.{width - 1}}" for tile in tiles)
             values = "".join(f"{self._value(tile):<{width}.{width - 1}}" for tile in tiles)
-            lines += [Text(labels, MUTED), Text(values, f"bold {GREEN}"), Text()]
+            lines += [Text(labels, label_style), Text(values, value_style), Text()]
         self.update(Text("\n").join(lines[:-1]), layout=False)
 
     def _value(self, tile: Tile) -> str:
@@ -170,8 +175,9 @@ class Chart(PlotextPlot):
 
     can_focus = False
 
-    def __init__(self, points: int, id: str) -> None:
+    def __init__(self, palette: Palette, points: int, id: str) -> None:
         super().__init__(id=id)
+        self._palette = palette
         self._points = points
         self._spec = ChartSpec("")
         self._series: dict[str, deque[float]] = {}
@@ -199,7 +205,7 @@ class Chart(PlotextPlot):
         self._scale()
         for name, series in self._series.items():
             if len(series) > 1:
-                color = Color.parse(self._spec.lines[name]).rgb
+                color = Color.parse(getattr(self._palette, self._spec.lines[name])).rgb
                 self.plt.plot(list(series), marker="braille", color=color)
         self.refresh()
 
@@ -217,8 +223,9 @@ class Chart(PlotextPlot):
 class ProgressLine(Widget):
     """One line: label, bar, percentage."""
 
-    def __init__(self) -> None:
+    def __init__(self, palette: Palette) -> None:
         super().__init__(id="progress")
+        self._palette = palette
         self._progress: Progress | None = None
 
     def show(self, progress: Progress) -> None:
@@ -238,10 +245,10 @@ class ProgressLine(Widget):
         width = max(0, self.content_size.width - len(label) - len(percent))
         done = int(width * self._progress.fraction)
         return Text.assemble(
-            (label, TEXT),
-            ("━" * done, GREEN),
-            ("─" * (width - done), LINE),
-            (percent, f"bold {GREEN}"),
+            (label, self._palette.text),
+            ("━" * done, self._palette.primary),
+            ("─" * (width - done), self._palette.line),
+            (percent, f"bold {self._palette.primary}"),
             no_wrap=True,
             overflow="crop",
         )
@@ -250,8 +257,10 @@ class ProgressLine(Widget):
 class Heatmap(Widget):
     """Grid of values as colored half blocks, stretched to the size of the panel."""
 
-    def __init__(self) -> None:
+    def __init__(self, palette: Palette) -> None:
         super().__init__(id="heatmap")
+        gradient = Gradient.from_colors(*palette.heat)
+        self._colors = [gradient.get_color(n / (_LEVELS - 1)).hex for n in range(_LEVELS)]
         self._grid = ""
         self._rows: tuple[tuple[float, ...], ...] = ()
         self._changed = False
@@ -277,8 +286,8 @@ class Heatmap(Widget):
         width, height = self.content_size
         if not self._rows or not width or y >= height:
             return Strip.blank(width, self.rich_style)
-        top = self._levels(2 * y, 2 * height, width)
-        bottom = self._levels(2 * y + 1, 2 * height, width)
+        top = self._row(2 * y, 2 * height, width)
+        bottom = self._row(2 * y + 1, 2 * height, width)
         return Strip(
             [
                 Segment("▀" * len(list(cells)), _heat_style(*pair))
@@ -287,14 +296,13 @@ class Heatmap(Widget):
             width,
         )
 
-    def _levels(self, y: int, height: int, width: int) -> list[int]:
+    def _row(self, y: int, height: int, width: int) -> list[str]:
         row = self._rows[y * len(self._rows) // height]
         columns = len(row)
-        return [_level(row[x * columns // width]) for x in range(width)]
+        return [self._colors[_level(row[x * columns // width])] for x in range(width)]
 
 
 _LEVELS = 16
-_GRADIENT = Gradient.from_colors(*HEAT)
 
 
 def _level(value: float) -> int:
@@ -302,6 +310,5 @@ def _level(value: float) -> int:
 
 
 @lru_cache(maxsize=_LEVELS**2)
-def _heat_style(top: int, bottom: int) -> Style:
-    upper, lower = (_GRADIENT.get_color(n / (_LEVELS - 1)).hex for n in (top, bottom))
+def _heat_style(upper: str, lower: str) -> Style:
     return Style(color=upper, bgcolor=lower)

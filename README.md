@@ -43,6 +43,14 @@ Camera, size, quality, folder and automatic start are in the `[camera]` part of 
 ## Configure
 Every option is explained in [`config.toml`](config.toml): which segments run, in what order, for how long and how fast, and details such as the model name or the number of layers.
 
+`theme` changes the colors:
+
+| `theme` | Look |
+|---|---|
+| `"matrix"` | green; the default |
+| `"amber"` | an old amber monitor |
+| `"ice"` | blue and violet |
+
 Edit that file, or copy it to `~/.config/neuro/config.toml`. The first one found is used: `--config`, then `~/.config/neuro/config.toml`, then the file in the clone. A mistake is reported with the file, the key and the reason.
 
 If it uses too much CPU, lower `chart_fps` and `log_fps`.

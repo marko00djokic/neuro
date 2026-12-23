@@ -21,7 +21,7 @@ from neuro.segments import SEGMENTS
 from neuro.segments.base import Segment
 from neuro.ui.panels import Chart, Heatmap, LogPanel, ProgressLine, StatusBar, Stream, Tiles, clock
 from neuro.ui.stop_dialog import StopDialog
-from neuro.ui.theme import MATRIX
+from neuro.ui.theme import PALETTES
 from neuro.ui.views import EMPTY, TELEMETRY_CHART, TELEMETRY_TILES, VIEWS
 
 # After a pause such as a suspended laptop, do not replay all of the missed time.
@@ -57,8 +57,9 @@ class NeuroApp(App[None]):
     ) -> None:
         super().__init__()
         # Before mounting, because the stylesheet uses variables of the theme.
-        self.register_theme(MATRIX)
-        self.theme = config.app.theme
+        palette = PALETTES[config.app.theme]
+        self.register_theme(palette.theme())
+        self.theme = palette.name
         self._settings = config.app
         self._scheduler = Scheduler(config, registry)
         self._countdown = Countdown(config.app.duration)
@@ -70,15 +71,15 @@ class NeuroApp(App[None]):
 
         # Kept as attributes: a query from the app would search the dialog while it is open,
         # and the first resize arrives before anything is mounted.
-        self._status = StatusBar()
-        self._log_panel = LogPanel(config.app.log_lines)
-        self._stream = Stream()
-        self._tiles = Tiles()
-        self._main_chart = Chart(config.app.chart_points, id="main-chart")
-        self._telemetry_chart = Chart(config.app.chart_points, id="telemetry-chart")
-        self._heatmap = Heatmap()
+        self._status = StatusBar(palette)
+        self._log_panel = LogPanel(palette, config.app.log_lines)
+        self._stream = Stream(palette)
+        self._tiles = Tiles(palette)
+        self._main_chart = Chart(palette, config.app.chart_points, id="main-chart")
+        self._telemetry_chart = Chart(palette, config.app.chart_points, id="telemetry-chart")
+        self._heatmap = Heatmap(palette)
         self._side = Vertical(id="side")
-        self._progress = ProgressLine()
+        self._progress = ProgressLine(palette)
 
     def compose(self) -> ComposeResult:
         yield self._status

@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 
-from neuro.ui.theme import AMBER, CYAN, GREEN
+from neuro.ui.theme import Role
 
 
 @dataclass(frozen=True)
@@ -15,7 +15,7 @@ class Tile:
 @dataclass(frozen=True)
 class ChartSpec:
     title: str
-    lines: dict[str, str] = field(default_factory=dict)  # metric name -> color
+    lines: dict[str, Role] = field(default_factory=dict)  # metric name -> color
     limits: tuple[float, float] | None = None  # None = follow the data
 
 
@@ -37,12 +37,12 @@ TELEMETRY_TILES = (
     Tile("gpu.power", "POWER", "{:.0f} W"),
 )
 TELEMETRY_CHART = ChartSpec(
-    "gpu load % / temp °C", {"gpu.load": CYAN, "gpu.temp": AMBER}, limits=(0, 100)
+    "gpu load % / temp °C", {"gpu.load": "secondary", "gpu.temp": "warning"}, limits=(0, 100)
 )
 
 VIEWS = {
     "model_load": View(
-        chart=ChartSpec("read throughput GB/s", {"load.rate": GREEN}),
+        chart=ChartSpec("read throughput GB/s", {"load.rate": "primary"}),
         tiles=(
             Tile("load.size", "LOADED", "{:.1f} GB"),
             Tile("load.rate", "READ", "{:.1f} GB/s"),
@@ -53,7 +53,7 @@ VIEWS = {
         grid_title="device memory map",
     ),
     "training": View(
-        chart=ChartSpec("loss", {"train.loss": GREEN}),
+        chart=ChartSpec("loss", {"train.loss": "primary"}),
         tiles=(
             Tile("train.step", "STEP", "{:,.0f}"),
             Tile("train.loss", "LOSS", "{:.4f}"),
@@ -64,7 +64,7 @@ VIEWS = {
         grid_title="gradient norm by layer",
     ),
     "inference": View(
-        chart=ChartSpec("tokens per second", {"infer.rate": GREEN}),
+        chart=ChartSpec("tokens per second", {"infer.rate": "primary"}),
         tiles=(
             Tile("infer.rate", "TOK/S", "{:.1f}"),
             Tile("infer.tokens", "TOKENS", "{:,.0f}"),

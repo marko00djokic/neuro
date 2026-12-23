@@ -41,7 +41,7 @@ class _Model(BaseModel):
 class AppConfig(_Model):
     duration: Duration = 18_000.0
     sequence: list[MainSegmentName] = ["model_load", "training", "inference"]
-    theme: Literal["matrix"] = "matrix"
+    theme: Literal["matrix", "amber", "ice"] = "matrix"
     log_fps: int = Field(default=15, ge=1, le=60)
     chart_fps: int = Field(default=3, ge=1, le=30)
     log_lines: int = Field(default=1000, ge=100, le=100_000)

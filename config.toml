@@ -7,7 +7,7 @@
 [app]
 duration = "5h"         # auto-stop; "0" = never
 sequence = ["model_load", "training", "inference"]  # order of the main segments
-theme = "matrix"        # the only theme for now
+theme = "matrix"        # "matrix" (green), "amber" (old monitor), "ice" (blue)
 log_fps = 15            # log, metric and progress refreshes per second, 1-60
 chart_fps = 3           # chart refreshes per second, 1-30; charts cost the most CPU
 log_lines = 1000        # log lines kept in memory, 100-100000
