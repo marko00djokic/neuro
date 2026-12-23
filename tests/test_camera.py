@@ -169,15 +169,28 @@ async def shows(pilot, text, present=True):
     raise AssertionError(pilot.app.query_one(StatusBar).render())
 
 
+async def reaches(pilot, state):
+    """Wait until the camera is in the state."""
+    for _ in range(100):
+        if pilot.app._camera.state is state:
+            return
+        await pilot.pause(0.05)
+    raise AssertionError(pilot.app._camera.state)
+
+
+# The indicator is temporarily off in `StatusBar.show`; its checks are commented out below.
 async def test_commands_and_indicator(folder):
     app = make_app(folder)
     async with app.run_test(size=(80, 24)) as pilot:
         await shows(pilot, "up ")
         assert "●" not in str(app.query_one(StatusBar).render())
         await command(pilot, " Camera ")
-        await shows(pilot, "● REC 01:05")
+        await reaches(pilot, State.RECORDING)
+        # await shows(pilot, "● REC 01:05")
         await command(pilot, "camera  STOP")
-        await shows(pilot, "●", present=False)
+        await reaches(pilot, State.OFF)
+        await pilot.pause(0.2)
+        # await shows(pilot, "●", present=False)
         log = "\n".join(line.text for line in app.query_one(LogPanel).lines)
         assert "saved " in log
     assert content(folder) == "picture\nend\n"
@@ -186,6 +199,7 @@ async def test_commands_and_indicator(folder):
 async def test_autostart(folder):
     app = make_app(folder, autostart=True)
     async with app.run_test() as pilot:
-        await shows(pilot, "● REC")
+        await reaches(pilot, State.RECORDING)
+        # await shows(pilot, "● REC")
     app._camera.close()
     assert content(folder) == "picture\nend\n"

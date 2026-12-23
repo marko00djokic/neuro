@@ -8,7 +8,7 @@ Records the camera to a file with FFmpeg as a separate process. Does not import 
 - `close()`: stops and waits until the file is finished, at most about 10 seconds. `cli.py` calls it after the UI has ended.
 - `state`: `OFF`, `STARTING` (no picture yet), `RECORDING`, `STOPPING`; `seconds`: length so far
 
-The UI calls `poll()` on every tick and shows `● REC 01:05` or `● CAMERA starting` in the status line whenever the state is not `OFF`.
+The UI calls `poll()` on every tick and shows `● REC 01:05` or `● CAMERA starting` in the status line whenever the state is not `OFF`. The indicator is temporarily off: its line in `StatusBar.show` (`ui/panels.py`) and its checks in `tests/test_camera.py` are commented out.
 
 ## Behavior worth knowing
 - FFmpeg is stopped with SIGINT, which makes it finish the file. It then exits with 255, so the exit code alone does not mean failure.

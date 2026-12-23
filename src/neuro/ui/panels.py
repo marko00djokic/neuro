@@ -47,8 +47,9 @@ class StatusBar(Static):
         self.update(
             Text.assemble(
                 (" NEURO ", f"bold reverse {self._palette.primary}"),
+                # Camera indicator, temporarily off; uncomment to show it again.
                 # First, so that a narrow terminal never cuts it off.
-                (f" ● {camera} " if camera else "", f"bold reverse {self._palette.error}"),
+                # (f" ● {camera} " if camera else "", f"bold reverse {self._palette.error}"),
                 (f"  {segment or 'idle'}", f"bold {self._palette.text}"),
                 ("   up ", self._palette.muted),
                 (clock(elapsed), self._palette.text),

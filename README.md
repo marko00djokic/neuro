@@ -36,7 +36,7 @@ From 120x35 characters you get the full layout. Smaller terminals show the log, 
 ## Record the camera
 Needs FFmpeg: `sudo apt install ffmpeg`.
 
-Type `camera`, or start with `neuro --camera`. A red `● REC` with the length stays in the top line while the camera is on. Videos go to `~/Videos/neuro` as `camera-<date>_<time>.mkv`, without sound. Leaving the app in any way finishes the file.
+Type `camera`, or start with `neuro --camera`. The red `● REC` indicator in the top line is temporarily off; the log shows when recording starts and ends. Videos go to `~/Videos/neuro` as `camera-<date>_<time>.mkv`, without sound. Leaving the app in any way finishes the file.
 
 Camera, size, quality, folder and automatic start are in the `[camera]` part of `config.toml`.
 
